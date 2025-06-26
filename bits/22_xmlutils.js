@@ -1,8 +1,13 @@
 var XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n';
 var attregexg=/\s([^"\s?>\/]+)\s*=\s*((?:")([^"]*)(?:")|(?:')([^']*)(?:')|([^'">\s]+))/g;
-var tagregex1=/<[\/\?]?[a-zA-Z0-9:_-]+(?:\s+[^"\s?<>\/]+\s*=\s*(?:"[^"]*"|'[^']*'|[^'"<>\s=]+))*\s*[\/\?]?>/mg, tagregex2 = /<[^<>]*>/g;
+var tagregex1=/<[\/\?]?[a-zA-Z0-9:_-]+(?:\s+[^"\s?<>\/]+\s*=\s*(?:"[^"]*"|'[^']*'|[^'"<>\s=]+))*\s*[\/\?]?>/g, tagregex2 = /<[^<>]*>/g;
 var tagregex = /*#__PURE__*/XML_HEADER.match(tagregex1) ? tagregex1 : tagregex2;
 var nsregex=/<\w*:/, nsregex2 = /<(\/?)\w+:/;
+
+// Helper function to prevent prototype pollution
+function isSafeProperty(prop/*:string*/)/*:boolean*/ {
+	return prop !== "__proto__" && prop !== "constructor" && prop !== "prototype";
+}
 function parsexmltag(tag/*:string*/, skip_root/*:?boolean*/, skip_LC/*:?boolean*/)/*:any*/ {
 	var z = ({}/*:any*/);
 	var eq = 0, c = 0;
@@ -20,14 +25,26 @@ function parsexmltag(tag/*:string*/, skip_root/*:?boolean*/, skip_LC/*:?boolean*
 		for(j=0;j!=q.length;++j) if(q.charCodeAt(j) === 58) break;
 		if(j===q.length) {
 			if(q.indexOf("_") > 0) q = q.slice(0, q.indexOf("_")); // from ods
+			// Prevent prototype pollution
+			if(!isSafeProperty(q)) continue;
 			z[q] = v;
-			if(!skip_LC) z[q.toLowerCase()] = v;
+			if(!skip_LC) {
+				var qLower = q.toLowerCase();
+				if(!isSafeProperty(qLower)) continue;
+				z[qLower] = v;
+			}
 		}
 		else {
 			var k = (j===5 && q.slice(0,5)==="xmlns"?"xmlns":"")+q.slice(j+1);
 			if(z[k] && q.slice(j-3,j) == "ext") continue; // from ods
+			// Prevent prototype pollution
+			if(!isSafeProperty(k)) continue;
 			z[k] = v;
-			if(!skip_LC) z[k.toLowerCase()] = v;
+			if(!skip_LC) {
+				var kLower = k.toLowerCase();
+				if(!isSafeProperty(kLower)) continue;
+				z[kLower] = v;
+			}
 		}
 	}
 	return z;
@@ -47,8 +64,14 @@ function parsexmltagraw(tag/*:string*/, skip_root/*:?boolean*/, skip_LC/*:?boole
 		quot = ((eq=cc.charCodeAt(c+1)) == 34 || eq == 39) ? 1 : 0;
 		v = cc.slice(c+1+quot, cc.length-quot);
 		if(q.indexOf("_") > 0) q = q.slice(0, q.indexOf("_")); // from ods
+		// Prevent prototype pollution
+		if(!isSafeProperty(q)) continue;
 		z[q] = v;
-		if(!skip_LC) z[q.toLowerCase()] = v;
+		if(!skip_LC) {
+			var qLower = q.toLowerCase();
+			if(!isSafeProperty(qLower)) continue;
+			z[qLower] = v;
+		}
 	}
 	return z;
 }
